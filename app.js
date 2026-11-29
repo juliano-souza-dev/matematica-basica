@@ -1967,12 +1967,17 @@ const foundationUnits = [
  {id:"problemas",n:10,title:"Resolver problemas fundamentais",question:"Como escolher uma estratégia quando o enunciado não diz qual conta fazer?",goal:"Interpretar situações, selecionar dados relevantes, planejar, resolver e verificar a resposta.",concrete:"Encene a situação com objetos. Se o problema fala de repartir, distribua; se fala de comparar, forme pares; se fala de juntar, reúna grupos.",pictorial:"Desenhe a situação ou use um modelo de barras. Registre o que se sabe, o que se procura e como as quantidades se relacionam.",abstract:"Use o ciclo de Pólya: compreender, planejar, executar e revisar. A operação deve surgir da relação descrita, não de uma palavra isolada do enunciado.",activity:"Uma biblioteca tinha 28 livros em uma mesa. Colocou mais 17 e depois emprestou 9. Quantos livros ficaram na mesa?",choices:["36","45","54"],answer:0,explain:"Primeiro juntamos os livros: 28 + 17 = 45. Depois retiramos os emprestados: 45 − 9 = 36. A resposta é 36 livros.",challenge:"Resolva o problema de outra maneira, desenhando uma barra ou decompondo os números. Depois invente uma situação com as mesmas operações."}
 ];
 
-let foundationState = {unit:0,showAnswer:false,answered:{},completed:{}};
+let foundationState = {unit:0,showAnswer:false,answered:{}};
+function foundationProgress(){
+ const profile=appState.profiles[appState.currentProfile]||{};
+ return profile.foundationCompleted||(profile.foundationCompleted={});
+}
 function renderFoundationsModule(){
  const unit=foundationUnits[foundationState.unit];
  const profile=appState.profiles[appState.currentProfile]||{completed:{}};
- const done=foundationState.completed[unit.id]||false;
- const pct=Math.round(Object.keys(foundationState.completed).length/foundationUnits.length*100);
+ const completed=foundationProgress();
+ const done=!!completed[unit.id];
+ const pct=Math.round(Object.keys(completed).filter(id=>completed[id]).length/foundationUnits.length*100);
  const dots=['🔴','🔵','🟡','🟢','🟣','🟠'];
  document.getElementById('appContainer').innerHTML=`
  <div class="space-y-4 pop-in">
@@ -1985,8 +1990,8 @@ function renderFoundationsModule(){
    <div class="foundation-progress mt-2 bg-white/25"><span style="width:${pct}%"></span></div>
   </section>
   <section class="foundation-card space-y-3">
-   <div class="flex items-center justify-between"><h3 class="font-black text-slate-900">Unidades de aprendizagem</h3><span class="text-xs text-slate-500">${Object.keys(foundationState.completed).length}/10 concluídas</span></div>
-   <div class="grid grid-cols-2 gap-2">${foundationUnits.map((u,i)=>`<button onclick="selectFoundationUnit(${i})" class="text-left rounded-xl border-2 p-3 ${i===foundationState.unit?'border-teal-500 bg-teal-50':'border-slate-200 bg-white'}"><div class="text-[11px] font-extrabold text-slate-500">UNIDADE ${String(i+1).padStart(2,'0')} ${foundationState.completed[u.id]?'✓':''}</div><div class="text-sm font-extrabold text-slate-900 mt-1">${u.title}</div></button>`).join('')}</div>
+   <div class="flex items-center justify-between"><h3 class="font-black text-slate-900">Unidades de aprendizagem</h3><span class="text-xs text-slate-500">${Object.keys(completed).filter(id=>completed[id]).length}/10 concluídas</span></div>
+   <div class="grid grid-cols-2 gap-2">${foundationUnits.map((u,i)=>`<button onclick="selectFoundationUnit(${i})" class="text-left rounded-xl border-2 p-3 ${i===foundationState.unit?'border-teal-500 bg-teal-50':'border-slate-200 bg-white'}"><div class="text-[11px] font-extrabold text-slate-500">UNIDADE ${String(i+1).padStart(2,'0')} ${completed[u.id]?'✓':''}</div><div class="text-sm font-extrabold text-slate-900 mt-1">${u.title}</div></button>`).join('')}</div>
   </section>
   <section class="foundation-card space-y-3">
    <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-teal-700">UNIDADE ${String(unit.n).padStart(2,'0')}</span><span class="text-xs text-slate-500">${unit.n} de 10</span></div>
@@ -2003,7 +2008,7 @@ function renderFoundationsModule(){
    </div>
    <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1"><h3 class="font-black text-amber-900">Desafio de raciocínio</h3><p class="text-sm text-amber-950">${unit.challenge}</p><p class="text-xs text-amber-800">Não procure apenas uma resposta: explique seu caminho e verifique se ele funciona.</p></div>
    <div class="flex gap-2 pt-2"><button onclick="previousFoundationUnit()" class="px-4 py-3 rounded-xl bg-slate-100 font-bold text-slate-700" ${foundationState.unit===0?'disabled':''}>Anterior</button><button onclick="nextFoundationUnit()" class="flex-1 py-3 rounded-xl bg-teal-600 text-white font-black">${foundationState.unit===9?'Voltar ao início da estação':'Próxima unidade →'}</button></div>
-   ${done?'<p class="text-center text-sm font-bold text-emerald-700">✓ Atividade respondida corretamente nesta sessão.</p>':''}
+   ${done?'<p class="text-center text-sm font-bold text-emerald-700">✓ Esta unidade já foi concluída neste perfil.</p>':''}
   </section>
   <section class="text-xs text-slate-500 leading-relaxed px-1">Critério pedagógico: acertar a questão é apenas um indício. O domínio exige explicar o critério, representar a ideia de outra forma, resolver uma variação e justificar por que a resposta faz sentido.</section>
  </div>`;
@@ -2018,8 +2023,9 @@ function answerFoundation(index){
  feedback.className='rounded-xl p-3 text-sm '+(correct?'bg-emerald-50 text-emerald-900':'bg-amber-50 text-amber-950');
  feedback.innerHTML='<strong>'+(correct?'Isso mesmo!':'Vamos analisar.')+'</strong><p class="mt-1">'+unit.explain+'</p>';
  feedback.classList.remove('hidden');
- if(correct&&!foundationState.completed[unit.id]){
-  foundationState.completed[unit.id]=true;
+ if(correct&&!foundationProgress()[unit.id]){
+  foundationProgress()[unit.id]=true;
+  saveState();
   addStars(1,'Boa compreensão! +1 estrela.');
  }
 }
