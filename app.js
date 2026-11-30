@@ -2031,10 +2031,13 @@ function answerFoundation(index){
  const feedback=document.getElementById('foundation-feedback');
  const correct=index===unit.answer;
  foundationState.answered[unit.id]=correct;
- document.querySelectorAll('.foundation-choice').forEach((b,i)=>{b.disabled=true;if(i===unit.answer)b.classList.add('correct');else if(i===index)b.classList.add('incorrect');});
- feedback.className='rounded-xl p-3 text-sm '+(correct?'bg-emerald-50 text-emerald-900':'bg-amber-50 text-amber-950');
- feedback.innerHTML='<strong>'+(correct?'Isso mesmo!':'Vamos analisar.')+'</strong><p class="mt-1">'+unit.explain+'</p>';
- feedback.classList.remove('hidden');
+ document.querySelectorAll('.foundation-choice').forEach((button,i)=>{
+  button.disabled=true;
+  if(i===unit.answer)button.classList.add('correct');
+  else if(i===index)button.classList.add('incorrect');
+ });
+ feedback.className='foundation-feedback '+(correct?'is-correct':'is-review');
+ feedback.innerHTML='<strong>'+(correct?'Muito bem! Você identificou a relação.':'Vamos analisar com calma.')+'</strong><p>'+unit.explain+'</p>';
  if(correct&&!foundationProgress()[unit.id]){
   foundationProgress()[unit.id]=true;
   saveState();
