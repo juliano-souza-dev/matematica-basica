@@ -165,7 +165,16 @@ function showToast(msg, variant = 'info') {
 }
 
 /* Navegação */
+function animateAppView() {
+  const view = document.getElementById('appContainer');
+  if (!view) return;
+  view.classList.remove('view-transition');
+  void view.offsetWidth;
+  view.classList.add('view-transition');
+}
+
 function setActiveNav(route) {
+  const routeChanged = currentRoute !== route;
   currentRoute = route;
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const isMatch = btn.dataset.nav === route;
@@ -173,7 +182,10 @@ function setActiveNav(route) {
       ? 'nav-btn flex flex-col items-center justify-center min-w-[54px] py-1 px-1.5 rounded-xl text-teal-700 bg-teal-50 font-bold transition'
       : 'nav-btn flex flex-col items-center justify-center min-w-[54px] py-1 px-1.5 rounded-xl text-slate-600 font-semibold hover:bg-slate-50 transition';
   });
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (routeChanged) {
+    animateAppView();
+    window.scrollTo(0, 0);
+  }
 }
 
 function goHome() {
@@ -2013,7 +2025,7 @@ function renderFoundationsModule(){
   <section class="text-xs text-slate-500 leading-relaxed px-1">Critério pedagógico: acertar a questão é apenas um indício. O domínio exige explicar o critério, representar a ideia de outra forma, resolver uma variação e justificar por que a resposta faz sentido.</section>
  </div>`;
 }
-function selectFoundationUnit(index){foundationState.unit=index;foundationState.showAnswer=false;renderFoundationsModule();}
+function selectFoundationUnit(index){if(index===foundationState.unit)return;foundationState.unit=index;foundationState.showAnswer=false;animateAppView();renderFoundationsModule();}
 function answerFoundation(index){
  const unit=foundationUnits[foundationState.unit];
  const feedback=document.getElementById('foundation-feedback');
@@ -2029,8 +2041,8 @@ function answerFoundation(index){
   addStars(1,'Boa compreensão! +1 estrela.');
  }
 }
-function nextFoundationUnit(){if(foundationState.unit<foundationUnits.length-1)foundationState.unit++;else foundationState.unit=0;renderFoundationsModule();}
-function previousFoundationUnit(){if(foundationState.unit>0)foundationState.unit--;renderFoundationsModule();}
+function nextFoundationUnit(){if(foundationState.unit<foundationUnits.length-1)foundationState.unit++;else foundationState.unit=0;animateAppView();renderFoundationsModule();}
+function previousFoundationUnit(){if(foundationState.unit>0){foundationState.unit--;animateAppView();}renderFoundationsModule();}
 
 /* Integração da Estação 01 ao hub existente. */
 const originalRenderHome = renderHome;
