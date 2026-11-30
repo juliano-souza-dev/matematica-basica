@@ -1,78 +1,25 @@
 /* ============================================================================
    1. ESTADO GLOBAL, PERFIS (LOCALSTORAGE) E SINTETIZADOR DE ÁUDIO (WEB AUDIO)
    ============================================================================ */
-const STORAGE_KEY = 'estacao_cpa_profiles_v1';
+const STORAGE_KEY = 'paifessor_learning_v1';
 
-const defaultState = {
-  currentProfile: 'Alana',
-  soundEnabled: true,
-  profiles: {
-    'Alana': { stars: 0, completed: {} },
-    'Thais': { stars: 0, completed: {} },
-    'Heloísa': { stars: 0, completed: {} },
-    'Treino Livre': { stars: 0, completed: {} }
-  }
-};
-
-let appState = loadState();
-let currentRoute = 'home';
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return JSON.parse(JSON.stringify(defaultState));
-    const parsed = JSON.parse(raw);
-    return {
-      currentProfile: parsed.currentProfile || 'Alana',
-      soundEnabled: parsed.soundEnabled !== undefined ? parsed.soundEnabled : true,
-      profiles: {
-        ...defaultState.profiles,
-        ...(parsed.profiles || {})
-      }
-    };
-  } catch (e) {
-    return JSON.parse(JSON.stringify(defaultState));
-  }
+const defaultState={soundEnabled:true,stars:0,completed:{},foundationCompleted:{},lessonsPrepared:{}};
+let appState=loadState();
+let currentRoute='home';
+function loadState(){
+ try{
+  const raw=localStorage.getItem(STORAGE_KEY)||localStorage.getItem('estacao_cpa_profiles_v1');
+  if(!raw)return {...defaultState};
+  const parsed=JSON.parse(raw),profiles=Object.values(parsed.profiles||{});
+  const migrated={...defaultState,soundEnabled:parsed.soundEnabled!==undefined?parsed.soundEnabled:true,stars:Number(parsed.stars)||profiles.reduce((n,p)=>n+(Number(p.stars)||0),0),completed:parsed.completed||{},foundationCompleted:{...(parsed.foundationCompleted||{})},lessonsPrepared:parsed.lessonsPrepared||{}};
+  profiles.forEach(p=>Object.entries(p.foundationCompleted||{}).forEach(([id,done])=>{if(done)migrated.foundationCompleted[id]=true;}));
+  return migrated;
+ }catch(error){return {...defaultState};}
 }
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-  } catch (e) {}
-  updateHeaderUI();
-}
-
-function updateHeaderUI() {
-  const sel = document.getElementById('profileSelect');
-  if (sel) sel.value = appState.currentProfile;
-  const profileData = appState.profiles[appState.currentProfile] || { stars: 0 };
-  document.getElementById('starCount').textContent = profileData.stars;
-  document.getElementById('soundToggle').textContent = appState.soundEnabled ? '🔊' : '🔇';
-}
-
-function changeProfile(name) {
-  appState.currentProfile = name;
-  saveState();
-  playTone('click');
-  showToast(`Perfil ativo: ${name}! Vamos praticar!`, 'info');
-  if (currentRoute === 'home') renderHome();
-}
-
-function toggleSound() {
-  appState.soundEnabled = !appState.soundEnabled;
-  saveState();
-  if (appState.soundEnabled) playTone('click');
-}
-
-function addStars(amount = 1, message = null) {
-  if (!appState.profiles[appState.currentProfile]) {
-    appState.profiles[appState.currentProfile] = { stars: 0, completed: {} };
-  }
-  appState.profiles[appState.currentProfile].stars += amount;
-  saveState();
-  playTone('success');
-  showToast(message || `🎉 Muito bem, ${appState.currentProfile}! +${amount} estrela${amount > 1 ? 's' : ''}!`, 'success');
-}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(appState));}catch(error){}updateHeaderUI();}
+function updateHeaderUI(){const el=document.getElementById('soundToggle');if(el)el.textContent=appState.soundEnabled?'🔊':'🔇';}
+function toggleSound(){appState.soundEnabled=!appState.soundEnabled;saveState();if(appState.soundEnabled)playTone('click');}
+function addStars(amount=1,message=null){appState.stars=(Number(appState.stars)||0)+amount;saveState();playTone('success');showToast(message||`Compreensão registrada! +${amount} ponto(s).`,'success');}
 
 /* Web Audio API para sons suaves sem arquivos externos */
 let audioCtx = null;
@@ -208,134 +155,27 @@ function openModule(mod) {
 /* ============================================================================
    TELA INICIAL (HUB DOS 6 MÓDULOS)
    ============================================================================ */
-function renderHome() {
-  const name = appState.currentProfile;
-  const stars = (appState.profiles[name] || { stars: 0 }).stars;
-
-  const modules = [
-    {
-      id: 'decimal',
-      icon: '🔟',
-      title: '1. Sistema Decimal',
-      subtitle: 'Dezenas (10) e Unidades (1) • Quadro D|U e Sequências',
-      badge: 'Base Numérica',
-      color: 'from-amber-400 to-orange-500',
-      border: 'border-amber-200'
-    },
-    {
-      id: 'subtracao',
-      icon: '🚪',
-      title: '2. Subtração com Empréstimo',
-      subtitle: 'Bater na porta do vizinho: 1x (D|U) e 2x (C|D|U) + Prova Real',
-      badge: 'Reagrupamento',
-      color: 'from-rose-500 to-pink-600',
-      border: 'border-rose-200'
-    },
-    {
-      id: 'multiplicacao',
-      icon: '✖️',
-      title: '3. Multiplicação & Dobro/Triplo',
-      subtitle: 'Pratinhos com tampinhas, tabuadas 2, 3, 4 e propriedade do zero',
-      badge: 'Parcelas Iguais',
-      color: 'from-indigo-500 to-purple-600',
-      border: 'border-indigo-200'
-    },
-    {
-      id: 'proporcao',
-      icon: '🧱',
-      title: '4. Proporção & Regra de 3',
-      subtitle: 'Modelagem de Barras de Singapura em 3 passos (Método Unitário)',
-      badge: 'Sem Decoreba',
-      color: 'from-teal-500 to-emerald-600',
-      border: 'border-teal-200'
-    },
-    {
-      id: 'prefisica',
-      icon: '⚖️',
-      title: '5. Pré-Física & Balança',
-      subtitle: 'Equilíbrio algébrico (=) na gangorra e o Robô Caminhante',
-      badge: 'Raciocínio Lógico',
-      color: 'from-cyan-500 to-blue-600',
-      border: 'border-cyan-200'
-    },
-    {
-      id: 'geotempo',
-      icon: '⏰',
-      title: '6. Relógio & Sólidos 3D',
-      subtitle: 'Horas 12h/24h, duração na reta e Rampa "Rola ou Não Rola?"',
-      badge: 'Tempo & Espaço',
-      color: 'from-lime-500 to-green-600',
-      border: 'border-lime-200'
-    }
-  ];
-
-  document.getElementById('appContainer').innerHTML = `
-    <div class="space-y-4 pop-in">
-      <!-- Boas-vindas CPA -->
-      <div class="bg-white rounded-3xl p-4 sm:p-5 border-2 border-sky-100 shadow-sm">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <span class="inline-block px-2.5 py-1 rounded-full bg-teal-50 text-teal-700 font-bold text-xs mb-1.5">
-              Protocolo de Pólya + Método CPA
-            </span>
-            <h2 class="text-xl sm:text-2xl font-black text-slate-900">
-              Olá, ${name}! 👋
-            </h2>
-            <p class="text-sm text-slate-600 mt-1">
-              Primeiro a gente <strong>vê e monta</strong> (Concreto), depois <strong>desenha</strong> (Pictórico) e só então faz a <strong>conta</strong> (Abstrato).
-            </p>
-          </div>
-          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl px-3 py-2 text-center shrink-0">
-            <div class="text-2xl">🏆</div>
-            <div class="text-xs font-extrabold text-amber-800">${stars} ⭐</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Grade de Módulos -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        ${modules.map(m => `
-          <button onclick="openModule('${m.id}')"
-            class="text-left bg-white rounded-3xl p-4 border-2 ${m.border} shadow-sm hover:shadow-md active:scale-[0.98] transition flex items-start gap-3.5">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${m.color} text-white flex items-center justify-center text-2xl shrink-0 shadow-sm">
-              ${m.icon}
-            </div>
-            <div class="flex-1 min-w-0">
-              <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-slate-500">${m.badge}</span>
-              <h3 class="text-base font-extrabold text-slate-900 leading-snug">${m.title}</h3>
-              <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${m.subtitle}</p>
-            </div>
-          </button>
-        `).join('')}
-      </div>
-
-      <!-- Placar Rápido da Família -->
-      <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm">
-        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">Placar de Estrelas da Casa</h3>
-        <div class="grid grid-cols-4 gap-2 text-center">
-          ${Object.entries(appState.profiles).map(([pName, pData]) => `
-            <div onclick="changeProfile('${pName}')" class="cursor-pointer rounded-2xl p-2 border ${pName === name ? 'bg-teal-50 border-teal-400' : 'bg-slate-50 border-slate-100'}">
-              <div class="text-xs font-bold text-slate-800 truncate">${pName}</div>
-              <div class="text-sm font-black text-amber-600 mt-0.5">⭐ ${pData.stars}</div>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-    </div>
-  `;
+function renderHome(){
+ const modules=[
+ ['foundations','🧠','Pensamento matemático','10 unidades para construir bases sólidas: padrões, quantidades, relações e problemas.','Fundamentos','mint'],
+ ['decimal','🔟','Sistema decimal','Dezenas, unidades, agrupamentos, valor posicional e sequências.','Números','amber'],
+ ['subtracao','↘','Subtração e reagrupamento','Compreender trocas entre ordens e validar o resultado pela operação inversa.','Operações','rose'],
+ ['multiplicacao','✖','Multiplicação','Grupos iguais, dobro, triplo, tabuadas e propriedades.','Operações','violet'],
+ ['proporcao','🧱','Proporção e relações','Barras, comparação multiplicativa, método unitário e regra de três.','Relações','teal'],
+ ['prefisica','⚖','Equilíbrio e pré-álgebra','Igualdade, incógnitas, equilíbrio e raciocínio lógico.','Pensamento algébrico','blue'],
+ ['geotempo','⏰','Tempo e geometria espacial','Relógio, duração, sólidos, propriedades e visualização espacial.','Espaço e medida','lime']];
+ const done=Object.keys(appState.foundationCompleted||{}).filter(k=>appState.foundationCompleted[k]).length;
+ const prepared=Object.keys(appState.lessonsPrepared||{}).filter(k=>appState.lessonsPrepared[k]).length;
+ document.getElementById('appContainer').innerHTML=`
+ <div class="paifessor-home">
+  <section class="paifessor-welcome"><div><span class="paifessor-eyebrow">UM GUIA PARA ENSINAR EM CASA</span><h2>Você não precisa apenas saber a resposta.<br><em>Precisa saber como ensinar o caminho.</em></h2><p>Prepare suas aulas, experimente as explicações, conduza as descobertas e tenha atividades prontas para imprimir — com gabaritos comentados.</p><div class="paifessor-principles"><span>Concreto</span><b>→</b><span>Pictórico</span><b>→</b><span>Abstrato</span><b>→</b><span>Autonomia</span></div></div><div class="paifessor-welcome-art"><span>∑</span><i>●</i><b>＋</b><small>?</small></div></section>
+  <section class="paifessor-stats"><div><strong>07</strong><span>trilhas de conteúdo</span></div><div><strong>10</strong><span>unidades fundamentais</span></div><div><strong>${prepared}</strong><span>aulas preparadas</span></div><div><strong>${done}/10</strong><span>unidades exploradas</span></div></section>
+  <section class="paifessor-section-intro"><div><span class="paifessor-kicker">SUA BIBLIOTECA PEDAGÓGICA</span><h2>O que vamos ensinar?</h2></div><p>Abra um tema para receber o roteiro de ensino, demonstrações, atividades e respostas comentadas.</p></section>
+  <section class="paifessor-module-grid">${modules.map(m=>`<button class="paifessor-module-card tone-${m[5]}" onclick="${m[0]==='foundations'?'openFoundations()':`openModule('${m[0]}')`}"><span class="paifessor-module-icon">${m[1]}</span><span class="paifessor-module-tag">${m[4]}</span><strong>${m[2]}</strong><p>${m[3]}</p><span class="paifessor-card-action">Preparar aula <b>↗</b></span></button>`).join('')}</section>
+  <section class="paifessor-method"><div><span class="paifessor-kicker">A METODOLOGIA</span><h2>Da experiência à compreensão.</h2><p>O objetivo não é acelerar contas. É desenvolver crianças que observam, formulam hipóteses, justificam estratégias e transferem o que aprenderam para problemas novos.</p></div><div class="paifessor-method-steps"><article><b>01</b><strong>Concreto</strong><span>Manipular, comparar e experimentar.</span></article><article><b>02</b><strong>Pictórico</strong><span>Desenhar e representar relações.</span></article><article><b>03</b><strong>Abstrato</strong><span>Usar símbolos com significado.</span></article><article><b>04</b><strong>Transferência</strong><span>Explicar e resolver situações inéditas.</span></article></div></section>
+ </div>`;
 }
-
-/* ============================================================================
-   MÓDULO 1: SISTEMA DECIMAL (DEZENAS E UNIDADES + DESAFIOS + SEQUÊNCIAS)
-   ============================================================================ */
-let decState = {
-  subTab: 'lab', // 'lab', 'challenge', 'seq'
-  tens: 2,
-  units: 4,
-  targetNumber: 35,
-  challengeType: 'build', // 'build' ou 'read'
-  seqData: null
-};
+function openFoundations(){playTone('click');setActiveNav('home');renderFoundationsModule();}
 
 function numeroPorExtenso(n) {
   if (n === 0) return 'zero';
@@ -1980,10 +1820,7 @@ const foundationUnits = [
 ];
 
 let foundationState = {unit:0,showAnswer:false,answered:{}};
-function foundationProgress(){
- const profile=appState.profiles[appState.currentProfile]||{};
- return profile.foundationCompleted||(profile.foundationCompleted={});
-}
+function foundationProgress(){return appState.foundationCompleted||(appState.foundationCompleted={});}
 function renderFoundationsModule(){
  const unit=foundationUnits[foundationState.unit];
  const completed=foundationProgress();
@@ -2015,7 +1852,7 @@ function renderFoundationsModule(){
  html+='</div><div id="foundation-feedback" class="foundation-feedback hidden"></div></div>'+
  '<div class="foundation-challenge"><div class="foundation-challenge-icon">✦</div><div><span class="foundation-kicker">DESAFIO DE RACIOCÍNIO</span><h3>Vá além da resposta.</h3><p>'+unit.challenge+'</p><small>Explique seu caminho, procure outra estratégia e verifique se sua ideia funciona.</small></div></div>'+
  '<div class="foundation-navigation"><button type="button" onclick="previousFoundationUnit()" '+(foundationState.unit===0?'disabled':'')+'>← Unidade anterior</button><span>'+String(unit.n).padStart(2,'0')+' <i>de</i> 10</span><button type="button" class="foundation-next" onclick="nextFoundationUnit()">'+(foundationState.unit===9?'Rever estação':'Próxima unidade')+' <b>→</b></button></div>'+
- (isDone?'<div class="foundation-complete-note">✓ Esta unidade foi marcada como concluída para este perfil.</div>':'')+'</section><p class="foundation-principle">O acerto é só o começo. O domínio aparece quando a criança consegue explicar, representar de outra forma e usar a ideia em uma situação nova.</p></div>';
+ (isDone?'<div class="foundation-complete-note">✓ Esta unidade foi marcada como concluída no percurso de aprendizagem da família.</div>':'')+'</section><p class="foundation-principle">O acerto é só o começo. O domínio aparece quando a criança consegue explicar, representar de outra forma e usar a ideia em uma situação nova.</p></div>';
  document.getElementById('appContainer').innerHTML=html;
  if(foundationState.answered[unit.id]!==undefined){
   const feedback=document.getElementById('foundation-feedback');
@@ -2061,3 +1898,34 @@ renderHome = function(){
  card.addEventListener('click',()=>{playTone('click');setActiveNav('home');renderFoundationsModule();});
  grid.prepend(card);
 };
+
+const paifessorLessons={
+ decimal:{title:'Sistema decimal',why:'Compreender que o sistema agrupa quantidades de dez em dez e que a posição do algarismo determina seu valor.',materials:'Tampinhas, palitos, elásticos, cartões com algarismos e quadro de dezenas/unidades.',steps:['Peça que organizem 23 objetos sem contar um a um repetidamente.','Convide a formar grupos de dez e observar o que sobra.','Desenhe os grupos e conecte a representação ao quadro D/U.','Registre 23 = 2 dezenas + 3 unidades; compare com 32.'],questions:['O que representa o 2 em 23? E em 32?','Como trocar dez unidades por uma dezena sem alterar a quantidade?'],pitfall:'Não apresente “o 2 vale 20” como regra isolada. Relacione o valor à posição e aos agrupamentos.',activities:[['Representar','Mostre 34 como dezenas e unidades.'],['Comparar','Explique por que 42 é maior que 24.'],['Reagrupar','Represente 3 dezenas e 15 unidades de outra maneira.'],['Desafio','Crie um número com 5 dezenas, maior que 53 e menor que 58.']],answers:['3 dezenas e 4 unidades.','42 tem 4 dezenas; 24 tem 2 dezenas.','4 dezenas e 5 unidades (45).','54, 55, 56 ou 57.']},
+ subtracao:{title:'Subtração e reagrupamento',why:'Entender a subtração como retirar, comparar e encontrar a diferença; compreender a troca de uma dezena por dez unidades.',materials:'Palitos agrupados em dezenas, elásticos, quadro D/U e reta numérica.',steps:['Apresente 32 − 18 e peça uma estimativa antes de calcular.','Monte 3 dezenas e 2 unidades; pergunte como retirar 8 unidades.','Desfaça uma dezena e troque por 10 unidades.','Calcule 12 − 8 e depois 2 dezenas; confira somando 14? Refaça a estimativa e a operação.'],questions:['Por que uma dezena pode ser trocada por dez unidades?','A quantidade total mudou?','Como a adição confere a subtração?'],pitfall:'Evite ensinar apenas “empresta um”. Mostre que uma dezena é reagrupada em dez unidades.',activities:[['Representar','Mostre 41 − 26 com dezenas e unidades.'],['Calcular','Resolva 53 − 27 e registre a troca.'],['Conferir','Verifique 64 − 38 pela adição.'],['Desafio','Crie uma subtração com reagrupamento cujo resultado seja 25.']],answers:['3 dezenas e 11 unidades; resultado 15.','2 dezenas e 13 unidades; resultado 26.','38 + 26 = 64.','Exemplo: 42 − 17 = 25.']},
+ multiplicacao:{title:'Multiplicação',why:'Compreender a multiplicação como grupos iguais, adição repetida e arranjos retangulares.',materials:'Tampinhas, pratinhos, papel quadriculado e cartões numéricos.',steps:['Monte 3 grupos com 4 tampinhas e conte por grupos.','Registre 4 + 4 + 4 e relacione com 3 × 4.','Organize as peças em linhas e colunas.','Compare 3 × 4 e 4 × 3 no arranjo e explique o total.'],questions:['O que cada fator informa?','Como descobrir 6 × 4 sem contar de um em um?'],pitfall:'Não comece pela tabuada decorada. Garanta que a criança interprete os fatores e construa o total.',activities:[['Grupos','Desenhe 5 grupos com 3 elementos.'],['Arranjo','Represente 4 × 6 em linhas e colunas.'],['Estratégia','Descubra 8 × 4 usando o dobro de 4 × 4.'],['Desafio','Organize 24 frutas em caixas com a mesma quantidade de três maneiras.']],answers:['5 × 3 = 15; 3 + 3 + 3 + 3 + 3.','4 linhas de 6; total 24.','O dobro de 16 é 32.','2×12, 3×8 ou 4×6.']},
+ proporcao:{title:'Proporção e relações multiplicativas',why:'Reconhecer como duas quantidades variam juntas e usar comparação, equivalência e método unitário antes de formalizar a regra de três.',materials:'Tiras de papel, blocos, copos medidores e tabela.',steps:['Apresente uma receita: 2 copos de água para 1 medida de suco.','Construa barras que mostrem a relação 2 para 1.','Monte uma tabela para 1, 2, 3 e 4 medidas.','Encontre primeiro o valor de uma unidade e depois generalize.'],questions:['O que deve permanecer igual para manter o sabor?','Se dobramos uma quantidade, o que ocorre com a outra?'],pitfall:'Não aplique regra de três mecanicamente. Verifique se a relação é proporcional e faz sentido.',activities:[['Receita','1 medida usa 3 copos de água. Quantos copos usam 4 medidas?'],['Tabela','2 cadernos custam R$ 18. Quanto custam 1, 3 e 5?'],['Escala','2 km no mapa correspondem a 1 cm. O que representam 3 cm?'],['Desafio','Crie uma situação proporcional e explique o valor unitário.']],answers:['12 copos.','R$ 9, R$ 27 e R$ 45.','6 km.','Resposta pessoal: explicitar a razão constante.']},
+ prefisica:{title:'Equilíbrio e pré-álgebra',why:'Entender igualdade como equivalência entre dois lados e preparar o raciocínio algébrico por meio de incógnitas.',materials:'Cabide ou régua apoiada, copos iguais, objetos de mesmo peso e cartões.',steps:['Monte uma balança improvisada com recipientes nas extremidades de um cabide.','Coloque quantidades iguais e observe o equilíbrio.','Retire a mesma quantidade dos dois lados e observe.','Substitua uma quantidade desconhecida por um cartão e descubra seu valor.'],questions:['O sinal de igual significa “vem a resposta” ou “os lados têm o mesmo valor”?','O que ocorre ao retirar a mesma quantidade dos dois lados?'],pitfall:'Não trate o sinal de igual apenas como marcador do resultado. Ele expressa equivalência.',activities:[['Equilíbrio','Complete: 7 + 5 = 10 + __.'],['Incógnita','Descubra x: x + 4 = 11.'],['Operação inversa','Se 9 + 6 = 15, quanto é 15 − 6?'],['Desafio','Crie uma igualdade verdadeira com um número escondido.']],answers:['2.','x = 7.','9.','Exemplo: x + 3 = 8 + 2; x = 7.']},
+ geotempo:{title:'Tempo e geometria espacial',why:'Desenvolver leitura de relógio, cálculo de duração e visualização de sólidos por propriedades observáveis.',materials:'Relógio de papel com ponteiros, calendário, caixas, latas, bolas e blocos.',steps:['Mova o ponteiro dos minutos em intervalos de cinco e descreva as mudanças.','Marque início e fim de uma rotina em uma linha do tempo.','Compare objetos por faces, superfícies curvas, vértices e arestas.','Investigue quais sólidos rolam, empilham ou deslizam e justifique.'],questions:['Por que uma volta do ponteiro dos minutos representa uma hora?','Como calcular duração sem subtrair apenas os algarismos do relógio?'],pitfall:'Não ensine duração como subtração simples dos números do relógio. Use linha do tempo e intervalos.',activities:[['Duração','Uma aula começa às 8h35 e termina às 9h20. Quanto dura?'],['Planejamento','Um filme de 1h45 começa às 14h30. Quando termina?'],['Sólidos','Compare uma caixa, uma lata e uma bola. Quais rolam ou têm vértices?'],['Desafio','Desenhe um sólido com 6 faces, 12 arestas e 8 vértices.']],answers:['45 minutos.','16h15.','Caixa: faces planas e vértices; lata: superfície curva e duas bases; bola: superfície curva, sem vértices.','Cubo ou paralelepípedo.']},
+ foundations:{title:'Construção do pensamento matemático',why:'Desenvolver classificação, comparação, padrões, contagem, composição, ordenação, sistema decimal, estimativa e resolução de problemas.',materials:'Botões, tampinhas, brinquedos, cartões, barbante, dados, papel quadriculado e reta numérica.',steps:['Apresente um problema concreto e peça que a criança observe antes de responder.','Convide-a a classificar, comparar, agrupar ou representar.','Peça que desenhe o que fez e explique como o desenho representa a situação.','Proponha uma situação diferente para verificar se consegue transferir a ideia.'],questions:['O que você observou?','Como sabe que sua organização funciona?','Existe outra maneira de representar?','A regra funciona em outro exemplo?'],pitfall:'Não confunda rapidez com compreensão. Valorize justificativas, representações alternativas e revisão.',activities:[['Classificar','Separe objetos por dois critérios diferentes e explique.'],['Padrões','Continue: 2, 5, 8, 11, __, __.'],['Compor','Mostre três maneiras de formar 12.'],['Problema','Distribua 18 peças igualmente entre 3 crianças. Quantas para cada?']],answers:['Resposta pessoal; critério consistente.','14 e 17; soma-se 3.','10+2; 6+6; 5+4+3.','6 peças para cada; 6+6+6=18.']}
+};
+function appendPaifessorGuide(id){
+ const d=paifessorLessons[id],root=document.getElementById('appContainer');if(!d||!root||root.querySelector('.paifessor-teaching-guide'))return;
+ root.insertAdjacentHTML('beforeend',`<section class="paifessor-teaching-guide">
+ <div class="paifessor-guide-heading"><div><span class="paifessor-kicker">MODO PAIFESSOR · GUIA DE CONDUÇÃO</span><h2>Como ensinar este conteúdo</h2><p>Prepare a experiência antes de chamar as meninas para a atividade.</p></div><span class="paifessor-guide-mark">✦</span></div>
+ <div class="paifessor-guide-why"><strong>O que elas precisam compreender</strong><p>${d.why}</p></div>
+ <div class="paifessor-guide-columns"><article><span class="paifessor-kicker">MATERIAIS SIMPLES</span><p>${d.materials}</p></article><article><span class="paifessor-kicker">PERGUNTAS PARA GUIAR</span><ul>${d.questions.map(q=>'<li>'+q+'</li>').join('')}</ul></article></div>
+ <div class="paifessor-guide-steps"><span class="paifessor-kicker">ROTEIRO DA AULA</span><ol>${d.steps.map((s,i)=>'<li><b>'+String(i+1).padStart(2,'0')+'</b><span>'+s+'</span></li>').join('')}</ol></div>
+ <div class="paifessor-guide-pitfall"><strong>Atenção a este erro comum</strong><p>${d.pitfall}</p></div>
+ <div class="paifessor-print-actions"><div><strong>Leve a aula para o papel</strong><span>Atividades e gabarito comentado em documentos separados.</span></div><button onclick="printPaifessorMaterial('${id}','activities')">Imprimir atividades ↗</button><button class="secondary" onclick="printPaifessorMaterial('${id}','answers')">Imprimir gabarito ↗</button></div>
+ <button class="paifessor-prepared-toggle" onclick="toggleLessonPrepared('${id}')">${appState.lessonsPrepared[id]?'✓ Aula marcada como preparada':'Marcar esta aula como preparada'}</button></section>`);
+}
+function toggleLessonPrepared(id){appState.lessonsPrepared[id]=!appState.lessonsPrepared[id];saveState();const b=document.querySelector('.paifessor-prepared-toggle');if(b)b.textContent=appState.lessonsPrepared[id]?'✓ Aula marcada como preparada':'Marcar esta aula como preparada';}
+function printPaifessorMaterial(id,kind){
+ const d=paifessorLessons[id];if(!d)return;const answer=kind==='answers';
+ const rows=(answer?d.answers:d.activities.map(x=>x[0]+': '+x[1]));
+ const sections=rows.map((v,i)=>'<section class="exercise"><h3>'+(i+1)+'. '+(answer?'Resolução comentada':'Atividade')+'</h3><p>'+v+'</p><div class="lines"></div></section>').join('');
+ const w=window.open('','_blank','width=900,height=750');if(!w){showToast('Permita a abertura de janelas para imprimir o material.','warn');return;}
+ w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+d.title+'</title><style>*{box-sizing:border-box}body{font:15px Arial;color:#17233b;max-width:780px;margin:35px auto;padding:0 24px;line-height:1.55}header{border-bottom:3px solid #0f9b83;padding-bottom:16px;margin-bottom:24px}h1{font-size:26px;margin:5px 0}h2{font-size:18px;color:#087b6b}.meta{font-size:12px;color:#66738a}.student{display:flex;gap:25px;margin:20px 0}.student span{flex:1;border-bottom:1px solid #9aa6b5;padding-bottom:5px}.exercise{break-inside:avoid;border:1px solid #dce4ed;border-radius:12px;padding:14px 16px;margin:14px 0}.exercise h3{font-size:15px;margin:0 0 8px}.exercise p{margin:0}.lines{min-height:'+(answer?'45px':'95px')+';margin-top:12px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,#e6ebf1 28px)}footer{margin-top:28px;border-top:1px solid #dce4ed;padding-top:12px;color:#66738a;font-size:11px}@media print{body{margin:15mm auto;padding:0}.exercise{break-inside:avoid}}</style></head><body><header><div class="meta">PAIFESSOR · MATEMÁTICA COM COMPREENSÃO</div><h1>'+d.title+'</h1><h2>'+(answer?'Gabarito comentado':'Caderno de atividades')+'</h2><div class="meta">Material de apoio para aula em família</div></header><div class="student"><span>Nome:</span><span>Data:</span></div>'+sections+'<footer>Paifessor — Ensinar o caminho é mais importante do que entregar a resposta.</footer><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>');w.document.close();
+}
+const paifessorRenderers=[['decimal',renderDecimalModule],['subtracao',renderSubtracaoModule],['multiplicacao',renderMultiplicacaoModule],['proporcao',renderProporcaoModule],['prefisica',renderPreFisicaModule],['geotempo',renderGeoTempoModule],['foundations',renderFoundationsModule]];
+paifessorRenderers.forEach(([id,fn])=>{const wrapped=function(){fn();appendPaifessorGuide(id);};if(id==='decimal')renderDecimalModule=wrapped;else if(id==='subtracao')renderSubtracaoModule=wrapped;else if(id==='multiplicacao')renderMultiplicacaoModule=wrapped;else if(id==='proporcao')renderProporcaoModule=wrapped;else if(id==='prefisica')renderPreFisicaModule=wrapped;else if(id==='geotempo')renderGeoTempoModule=wrapped;else renderFoundationsModule=wrapped;});
