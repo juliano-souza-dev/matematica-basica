@@ -1986,45 +1986,45 @@ function foundationProgress(){
 }
 function renderFoundationsModule(){
  const unit=foundationUnits[foundationState.unit];
- const profile=appState.profiles[appState.currentProfile]||{completed:{}};
  const completed=foundationProgress();
- const done=!!completed[unit.id];
- const pct=Math.round(Object.keys(completed).filter(id=>completed[id]).length/foundationUnits.length*100);
- const dots=['🔴','🔵','🟡','🟢','🟣','🟠'];
- document.getElementById('appContainer').innerHTML=`
- <div class="space-y-4 pop-in">
-  <div class="flex items-center justify-between"><button onclick="goHome()" class="text-sm font-bold text-slate-500">← Início</button><span class="text-xs font-extrabold text-teal-700">ESTAÇÃO 01 · FUNDAMENTOS</span></div>
-  <section class="foundation-hero rounded-3xl p-5 shadow-sm">
-   <div class="text-xs font-bold uppercase tracking-wider text-teal-100">Construindo o pensamento matemático</div>
-   <h2 class="text-2xl font-black mt-1">A matemática começa com ideias.</h2>
-   <p class="text-sm text-teal-50 mt-2">Investigue, represente, explique e só então generalize. O objetivo não é correr: é compreender.</p>
-   <div class="mt-4 flex justify-between text-xs font-bold"><span>Progresso da estação</span><span>${pct}%</span></div>
-   <div class="foundation-progress mt-2 bg-white/25"><span style="width:${pct}%"></span></div>
-  </section>
-  <section class="foundation-card space-y-3">
-   <div class="flex items-center justify-between"><h3 class="font-black text-slate-900">Unidades de aprendizagem</h3><span class="text-xs text-slate-500">${Object.keys(completed).filter(id=>completed[id]).length}/10 concluídas</span></div>
-   <div class="grid grid-cols-2 gap-2">${foundationUnits.map((u,i)=>`<button onclick="selectFoundationUnit(${i})" class="text-left rounded-xl border-2 p-3 ${i===foundationState.unit?'border-teal-500 bg-teal-50':'border-slate-200 bg-white'}"><div class="text-[11px] font-extrabold text-slate-500">UNIDADE ${String(i+1).padStart(2,'0')} ${completed[u.id]?'✓':''}</div><div class="text-sm font-extrabold text-slate-900 mt-1">${u.title}</div></button>`).join('')}</div>
-  </section>
-  <section class="foundation-card space-y-3">
-   <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-teal-700">UNIDADE ${String(unit.n).padStart(2,'0')}</span><span class="text-xs text-slate-500">${unit.n} de 10</span></div>
-   <h2 class="text-2xl font-black text-slate-900">${unit.title}</h2>
-   <p class="text-lg font-bold text-teal-800">${unit.question}</p>
-   <div class="foundation-step"><div class="text-xs font-black uppercase text-teal-800">Objetivo de aprendizagem</div><p class="text-sm text-slate-700 mt-1">${unit.goal}</p></div>
-   <div class="space-y-2"><h3 class="font-black text-slate-900">1. Concreto — experimente</h3><p class="text-sm text-slate-700 leading-relaxed">${unit.concrete}</p><div class="flex flex-wrap gap-2 justify-center py-2">${dots.slice(0,5).map((d)=>`<span class="foundation-object">${d}</span>`).join('')}</div><p class="text-xs text-slate-500">Se possível, use objetos reais. A representação na tela é um apoio, não substitui a manipulação.</p></div>
-   <div class="border-t border-slate-100 pt-3 space-y-2"><h3 class="font-black text-slate-900">2. Pictórico — represente</h3><p class="text-sm text-slate-700 leading-relaxed">${unit.pictorial}</p><div class="bg-slate-50 rounded-xl p-3 text-center text-lg font-black text-slate-700">${unit.n===1?'🔵 🟦 🔴 🟨':unit.n===2?'● ● ● ● ●　　▲ ▲ ▲ ▲':unit.n===3?'▲ ● ●　▲ ● ●　▲ ? ?':unit.n===4?'●　●　●　●　●　●　●':unit.n===5?'5 + 3 = 8　 |　 6 + 2 = 8':unit.n===6?'0 — 1 — 2 — 3 — 4 — 5 — 6 — 7 — 8':unit.n===7?'▮▮ + ▪▪▪ = 23':unit.n===8?'300 + 50 + 2 = 352':unit.n===9?'≈ 200 + 200 ≈ 400':'COMPREENDER → PLANEJAR → RESOLVER → REVISAR'}</div></div>
-   <div class="border-t border-slate-100 pt-3 space-y-2"><h3 class="font-black text-slate-900">3. Abstrato — compreenda a ideia</h3><p class="text-sm text-slate-700 leading-relaxed">${unit.abstract}</p></div>
-   <div class="border-t border-slate-100 pt-3 space-y-3">
-    <div><span class="text-xs font-extrabold uppercase text-amber-700">Verificação de compreensão</span><h3 class="font-black text-slate-900 mt-1">${unit.activity}</h3></div>
-    <div class="grid gap-2">${unit.choices.map((c,i)=>`<button class="foundation-choice text-left" onclick="answerFoundation(${i})" id="foundation-choice-${i}">${String.fromCharCode(65+i)}. ${c}</button>`).join('')}</div>
-    <div id="foundation-feedback" class="hidden rounded-xl p-3 text-sm"></div>
-   </div>
-   <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1"><h3 class="font-black text-amber-900">Desafio de raciocínio</h3><p class="text-sm text-amber-950">${unit.challenge}</p><p class="text-xs text-amber-800">Não procure apenas uma resposta: explique seu caminho e verifique se ele funciona.</p></div>
-   <div class="flex gap-2 pt-2"><button onclick="previousFoundationUnit()" class="px-4 py-3 rounded-xl bg-slate-100 font-bold text-slate-700" ${foundationState.unit===0?'disabled':''}>Anterior</button><button onclick="nextFoundationUnit()" class="flex-1 py-3 rounded-xl bg-teal-600 text-white font-black">${foundationState.unit===9?'Voltar ao início da estação':'Próxima unidade →'}</button></div>
-   ${done?'<p class="text-center text-sm font-bold text-emerald-700">✓ Esta unidade já foi concluída neste perfil.</p>':''}
-  </section>
-  <section class="text-xs text-slate-500 leading-relaxed px-1">Critério pedagógico: acertar a questão é apenas um indício. O domínio exige explicar o critério, representar a ideia de outra forma, resolver uma variação e justificar por que a resposta faz sentido.</section>
- </div>`;
+ const completedCount=Object.keys(completed).filter(id=>completed[id]).length;
+ const pct=Math.round(completedCount/foundationUnits.length*100);
+ const isDone=!!completed[unit.id];
+ const selected=foundationState.cpaView||'concreto';
+ const stages=[
+  {id:'concreto',title:'Concreto',label:'Experimentar',icon:'🧩',text:unit.concrete},
+  {id:'pictorico',title:'Pictórico',label:'Visualizar',icon:'👁️',text:unit.pictorial},
+  {id:'abstrato',title:'Abstrato',label:'Generalizar',icon:'✳️',text:unit.abstract}
+ ];
+ const stage=stages.find(s=>s.id===selected)||stages[0];
+ const visual=['🔵　🟦　🔴　🟨','●　●　●　●　●　　 ▲　▲　▲　▲','▲　●　●　│　▲　●　●　│　▲　?　?','●　●　●　●　●　●　●','5 + 3 = 8　　 6 + 2 = 8','0 ─ 1 ─ 2 ─ 3 ─ 4 ─ 5 ─ 6 ─ 7 ─ 8','▰▰ + ▪▪▪ = 23','300 + 50 + 2 = 352','≈ 200 + 200 ≈ 400','COMPREENDER → PLANEJAR → RESOLVER → REVISAR'][unit.n-1];
+ let html='<div class="foundation-shell">'+
+ '<div class="foundation-topline"><button onclick="goHome()" class="foundation-back">← Início</button><div class="foundation-breadcrumb">MATEMÁTICA BASE <i>/</i> <strong>ESTAÇÃO 01</strong></div><span class="foundation-count">'+completedCount+'/10</span></div>'+
+ '<section class="foundation-hero foundation-hero-v2"><div class="foundation-hero-copy"><span class="foundation-eyebrow"><span class="foundation-eyebrow-dot"></span> JORNADA DE APRENDIZAGEM · 01</span><h1>Construindo o<br><em>pensamento matemático.</em></h1><p>Antes de calcular, aprendemos a observar, comparar, organizar ideias e descobrir relações.</p><div class="foundation-hero-meta"><span>10 unidades</span><b>·</b><span>Aprendizagem por domínio</span><b>·</b><span>Método CPA</span></div></div>'+
+ '<div class="foundation-hero-art" aria-hidden="true"><div class="foundation-orbit orbit-one"></div><div class="foundation-orbit orbit-two"></div><div class="foundation-art-card art-card-a">●<small>quantidade</small></div><div class="foundation-art-card art-card-b">＋<small>relação</small></div><div class="foundation-art-card art-card-c">＝<small>ideia</small></div><div class="foundation-art-center">∑</div></div>'+
+ '<div class="foundation-overview"><div class="foundation-overview-label"><span>Seu percurso</span><strong>'+pct+'%</strong></div><div class="foundation-progress foundation-progress-v2"><span style="width:'+pct+'%"></span></div><div class="foundation-overview-foot"><span>'+(completedCount===10?'Estação concluída!':(10-completedCount)+' unidades para explorar')+'</span><span>'+completedCount+' de 10 concluídas</span></div></div></section>'+
+ '<section class="foundation-journey"><div class="foundation-section-heading"><div><span class="foundation-kicker">O CAMINHO</span><h2>Uma ideia de cada vez.</h2></div><span class="foundation-section-note">Escolha uma unidade para começar</span></div><div class="foundation-unit-grid">';
+ html+=foundationUnits.map((u,i)=>'<button type="button" onclick="selectFoundationUnit('+i+')" class="foundation-unit '+(i===foundationState.unit?'is-active ':'')+(completed[u.id]?'is-complete':'')+'"><span class="foundation-unit-index">'+(completed[u.id]?'✓':String(i+1).padStart(2,'0'))+'</span><span class="foundation-unit-name">'+u.title+'</span><span class="foundation-unit-status">'+(completed[u.id]?'Dominada':i===foundationState.unit?'Em estudo':'Explorar unidade')+'</span></button>').join('');
+ html+='</div></section><section class="foundation-workspace"><div class="foundation-workspace-head"><div><span class="foundation-kicker">UNIDADE '+String(unit.n).padStart(2,'0')+' <span class="foundation-head-dot">•</span> '+(isDone?'CONCLUÍDA':'EM APRENDIZAGEM')+'</span><h2>'+unit.title+'</h2><p>'+unit.question+'</p></div><div class="foundation-unit-number">'+String(unit.n).padStart(2,'0')+'<small>/ 10</small></div></div>'+
+ '<div class="foundation-goal"><span class="foundation-goal-icon">◎</span><div><strong>O que vamos desenvolver</strong><p>'+unit.goal+'</p></div></div>'+
+ '<div class="foundation-cpa-header"><div><span class="foundation-kicker">APRENDA EM TRÊS CAMADAS</span><h3>Da experiência à ideia matemática.</h3></div><span class="foundation-cpa-mark">C <i>→</i> P <i>→</i> A</span></div><div class="foundation-stage-tabs">';
+ html+=stages.map(s=>'<button type="button" onclick="setFoundationStage(\''+s.id+'\')" class="foundation-stage-tab '+(selected===s.id?'is-selected':'')+'"><span class="foundation-stage-icon">'+s.icon+'</span><span class="foundation-stage-text"><small>ETAPA '+(s.id==='concreto'?'01':s.id==='pictorico'?'02':'03')+'</small><strong>'+s.title+'</strong><em>'+s.label+'</em></span><span class="foundation-stage-arrow">↗</span></button>').join('');
+ html+='</div><div class="foundation-stage-panel"><div class="foundation-stage-panel-copy"><span class="foundation-stage-chip">'+stage.icon+' '+stage.title.toUpperCase()+'</span><h3>'+(selected==='concreto'?'Vamos experimentar.':selected==='pictorico'?'Agora, torne a ideia visível.':'O que essa experiência nos ensina?')+'</h3><p>'+stage.text+'</p><div class="foundation-material-tip"><strong>'+(selected==='concreto'?'Experimento sugerido':selected==='pictorico'?'Observe a representação':'Conecte com a matemática')+'</strong><span>'+(selected==='concreto'?'Use objetos simples de casa. Mude a organização e observe o que permanece igual.':selected==='pictorico'?'Explique o que cada símbolo, grupo ou posição está mostrando.':'Explique a regra com suas palavras e pense se ela vale em outro exemplo.')+'</span></div></div><div class="foundation-visual-board"><span class="foundation-board-label">REPRESENTAÇÃO</span><div class="foundation-board-visual">'+visual+'</div><span class="foundation-board-caption">'+(selected==='concreto'?'Explore com as mãos':selected==='pictorico'?'Observe as relações':'Registre a estrutura matemática')+'</span></div></div>'+
+ '<div class="foundation-check"><div class="foundation-check-heading"><span class="foundation-kicker">PARE E PENSE</span><span class="foundation-check-tag">VERIFICAÇÃO RÁPIDA</span></div><h3>'+unit.activity+'</h3><div class="foundation-answer-list">';
+ html+=unit.choices.map((c,i)=>'<button type="button" class="foundation-choice" onclick="answerFoundation('+i+')" id="foundation-choice-'+i+'"><span class="foundation-answer-letter">'+String.fromCharCode(65+i)+'</span><span>'+c+'</span><span class="foundation-answer-indicator"></span></button>').join('');
+ html+='</div><div id="foundation-feedback" class="foundation-feedback hidden"></div></div>'+
+ '<div class="foundation-challenge"><div class="foundation-challenge-icon">✦</div><div><span class="foundation-kicker">DESAFIO DE RACIOCÍNIO</span><h3>Vá além da resposta.</h3><p>'+unit.challenge+'</p><small>Explique seu caminho, procure outra estratégia e verifique se sua ideia funciona.</small></div></div>'+
+ '<div class="foundation-navigation"><button type="button" onclick="previousFoundationUnit()" '+(foundationState.unit===0?'disabled':'')+'>← Unidade anterior</button><span>'+String(unit.n).padStart(2,'0')+' <i>de</i> 10</span><button type="button" class="foundation-next" onclick="nextFoundationUnit()">'+(foundationState.unit===9?'Rever estação':'Próxima unidade')+' <b>→</b></button></div>'+
+ (isDone?'<div class="foundation-complete-note">✓ Esta unidade foi marcada como concluída para este perfil.</div>':'')+'</section><p class="foundation-principle">O acerto é só o começo. O domínio aparece quando a criança consegue explicar, representar de outra forma e usar a ideia em uma situação nova.</p></div>';
+ document.getElementById('appContainer').innerHTML=html;
+ if(foundationState.answered[unit.id]!==undefined){
+  const feedback=document.getElementById('foundation-feedback');
+  document.querySelectorAll('.foundation-choice').forEach((button,i)=>{button.disabled=true;if(foundationState.answered[unit.id]===true&&i===unit.answer)button.classList.add('correct');});
+  feedback.className='foundation-feedback '+(foundationState.answered[unit.id]?'is-correct':'is-review');
+  feedback.innerHTML='<strong>'+(foundationState.answered[unit.id]?'Isso mesmo! Você identificou a relação.':'Vamos analisar a ideia.')+'</strong><p>'+unit.explain+'</p>';
+ }
 }
+function setFoundationStage(stage){foundationState.cpaView=stage;renderFoundationsModule();}
 function selectFoundationUnit(index){if(index===foundationState.unit)return;foundationState.unit=index;foundationState.showAnswer=false;animateAppView();renderFoundationsModule();}
 function answerFoundation(index){
  const unit=foundationUnits[foundationState.unit];
